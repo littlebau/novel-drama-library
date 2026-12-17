@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小說與戲劇參考書庫</title><style>
+*{box-sizing:border-box}body{margin:0;background:#faf6ec;color:#2b2620;font-family:"Noto Serif TC",serif}
+header{max-width:980px;margin:auto;padding:28px 18px 8px;text-align:center}
+h1{font-size:clamp(28px,6vw,44px);margin:6px 0}.sub{color:#6b5d4f}
+nav{position:sticky;top:0;background:#faf6ecf2;padding:12px;text-align:center;z-index:5;border-bottom:2px solid #2b2620}
+button{font:inherit;padding:10px 22px;margin:4px;border:2px solid #6b4f35;border-radius:999px;background:#fff;cursor:pointer}
+button.on{background:#9db98a}button.drama.on{background:#a8c8e8}
+main{max-width:980px;margin:auto;padding:18px}
+.card{background:#fffdf7;border:1.5px solid #d8c9ae;border-top:5px solid #9db98a;border-radius:14px;padding:18px;margin:14px 0}
+.card.drama{border-top-color:#a8c8e8}.score{float:right;background:#f3d9d7;border:1.5px solid #6b4f35;border-radius:999px;padding:4px 12px;font-weight:700}
+h2{margin:4px 70px 4px 0;font-size:22px}.meta{color:#6b5d4f}.tag{display:inline-block;background:#eef3e4;border:1px solid #9db98a;border-radius:999px;padding:1px 9px;margin:2px;font-size:13px}
+.heat{background:#fdf0e6;border-radius:10px;padding:8px 12px}.links a{display:inline-block;margin:6px 8px 0 0;padding:7px 14px;border:1.5px solid #6b4f35;border-radius:999px;color:#2b2620;text-decoration:none;background:#f7ead2}
+.fav{float:right}.note{color:#6b5d4f;font-size:14px;text-align:center;padding:20px}
+</style></head><body>
+<header><div>📚 小說與戲劇</div><h1>小說與戲劇參考書庫</h1><p class="sub">私人版：推薦與最愛都在這裡</p></header>
+<nav><div>點按鈕切換，只換內容不捲動</div>
+<button id="bn" class="on" onclick="show('novel')">小說</button><button id="bd" class="drama" onclick="show('drama')">戲劇</button>
+<button id="bf" onclick="toggleFavOnly()">只看我的最愛</button></nav>
+<main id="list">載入中…</main><p class="note">最愛按鈕記錄在這台裝置；要同步到公開版，跟阿比說一聲就會更新。資料由阿比維護，每週六找新推薦。</p>
+<script>
+const MODE='private';let W=[],type='novel',favOnly=false;
+let localFav=JSON.parse(localStorage.getItem('nd-fav')||'null');
+fetch('data.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{W=d.works;render()});
+function show(t){type=t;bn.classList.toggle('on',t=='novel');bd.classList.toggle('on',t=='drama');render()}
+function toggleFavOnly(){favOnly=!favOnly;bf.classList.toggle('on',favOnly);render()}
+function isFav(w){return localFav?localFav.includes(w.id):w.isFavorite}
+function toggleFav(id){if(!localFav)localFav=W.filter(w=>w.isFavorite).map(w=>w.id);localFav=localFav.includes(id)?localFav.filter(x=>x!=id):[...localFav,id];localStorage.setItem('nd-fav',JSON.stringify(localFav));render()}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function render(){
+ let items=W.filter(w=>w.type==type&&(!favOnly||isFav(w))).sort((a,b)=>(b.scoreTotal??-1)-(a.scoreTotal??-1));
+ list.innerHTML='<p>'+(type=='novel'?'小說':'戲劇')+'共 '+items.length+' 部，依總分高到低</p>'+items.map(w=>{
+  let read='';
+  if(w.type=='novel'){ if(w.readingUrl)read=`<a href="${esc(w.readingUrl)}" target="_blank">📖 ${esc(w.readingSite||'閱讀連結')}</a>`;
+   else if(w.altReadingUrl)read=`<a href="${esc(w.altReadingUrl)}" target="_blank">📖 ${esc(w.altReadingSite||'閱讀連結')}</a>`;}
+  return `<article class="card ${w.type}">
+  <span class="score">${w.scoreTotal!=null?'總分 '+w.scoreTotal:'尚未評分'}</span>
+  <h2>${esc(w.title)}</h2><div class="meta">${esc(w.author||'')}・${esc(w.category||'')}・${esc(w.platform||'')}</div>
+  <div>${(w.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+  <p>${esc(w.hook||'')}</p>
+  ${w.recommendReason?`<p><b>推薦理由：</b>${esc(w.recommendReason)}</p>`:''}
+  ${w.heatNote?`<p class="heat">🔥 火焰重點：${esc(w.heatNote)}</p>`:''}
+  ${w.evidenceNote?`<p class="meta">依據：${esc(w.evidenceNote)}</p>`:''}
+  ${w.scoreTotal!=null?`<p class="meta">評分：熱度 ${w.scoreHeat??'-'}＋口碑 ${w.scoreReputation??'-'}＋適合度 ${w.scoreFit??'-'}</p>`:''}
+  <div class="links">${read}${w.sourceUrl?`<a href="${esc(w.sourceUrl)}" target="_blank">原文出處</a>`:''}
+  ${MODE=='private'?`<button class="fav" onclick="toggleFav(${w.id})">${isFav(w)?'★ 已加入最愛':'☆ 加入最愛'}</button>`:''}</div></article>`}).join('');
+}
+</script></body></html>
